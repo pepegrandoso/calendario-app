@@ -14,12 +14,13 @@
 :root{
   --noche:#22c3e6;--manana:#c5e01b;--tarde:#ff6fb5;
   --bg:#f3f3f1;--cell:#fff;--line:#e4e4e2;--ink:#1d1d1f;--mut:#8a8a8e;
-  --we:#e4e4e4;--fest:#4a4a4f;--sel:#2740ff;--kid:#ece5ff;--vac:#e1f5e1;--card:#fff;--accent:#2740ff;
+  --we:#e4e4e4;--fest:#4a4a4f;--sel:#2740ff;--kid:#ece5ff;--vac:#e1f5e1;--card:#fff;--accent:#2740ff;--icon:#1d1d1f;
 }
 @media (prefers-color-scheme:dark){
-  :root{--bg:#121214;--cell:#1d1d20;--line:#2c2c30;--ink:#f2f2f2;--mut:#9a9aa0;--we:#2a2a2e;--fest:#6a6a72;--kid:#33294d;--vac:#1f3a21;--card:#1d1d20;--accent:#7b8cff;--sel:#6d7dff}
+  :root{--bg:#121214;--cell:#1d1d20;--line:#2c2c30;--ink:#f2f2f2;--mut:#9a9aa0;--we:#2a2a2e;--fest:#6a6a72;--kid:#4a3a7a;--vac:#2a5230;--icon:#ffffff;--card:#1d1d20;--accent:#7b8cff;--sel:#6d7dff}
 }
 *{box-sizing:border-box}
+:root{color-scheme:light dark}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding-bottom:170px}
 body.ro{padding-bottom:24px}
@@ -50,11 +51,13 @@ header{position:sticky;top:0;z-index:20;background:var(--bg);padding:calc(10px +
 .d.vac{background:var(--vac)}
 .d.libre{background-image:repeating-linear-gradient(135deg,transparent 0 5px,rgba(120,120,120,.18) 5px 7px)}
 .d.fest{background:var(--fest);color:#fff}
+.d.fest .mk{color:#fff}
+.sw{box-shadow:inset 0 0 0 1px var(--mut)}
 .d.star{outline:2.5px solid var(--sel);outline-offset:-2.5px;z-index:2}
 .d.rs{outline:2.5px dashed #ff8a00;outline-offset:-2.5px;z-index:3}
 .num{display:inline-flex;width:24px;height:24px;align-items:center;justify-content:center;border-radius:50%;font-size:15px}
 .num.today{box-shadow:0 0 0 1.5px #e5484d}
-.mk{position:absolute;left:0;right:0;bottom:7px;font-size:10px;line-height:1;display:flex;justify-content:center;align-items:center;gap:2px}
+.mk{color:var(--icon);position:absolute;left:0;right:0;bottom:7px;font-size:10px;line-height:1;display:flex;justify-content:center;align-items:center;gap:2px}
 .ic{width:12px;height:12px;display:inline-block;vertical-align:-2px;flex:none}
 .mk .ic{width:11px;height:11px;vertical-align:0}
 .bar{position:absolute;left:0;right:0;bottom:0;height:5px}
