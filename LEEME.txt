@@ -1,0 +1,9 @@
+CALENDARIO - instalación rápida (cPanel)
+
+1. Sube este ZIP a la carpeta  calendario.josegrandoso.com  (Administrador de archivos) y extráelo ahí.
+2. Edita config.php: cambia PON_AQUI_LA_CONTRASENA por la contraseña del usuario de la base de datos
+   (y el usuario/base si los nombraste distinto).
+3. Abre https://calendario.josegrandoso.com/install.php y crea tu usuario administrador.
+   La "clave de instalación" es la contraseña de la base de datos que pusiste en config.php.
+4. BORRA install.php del servidor.
+5. Entra en https://calendario.josegrandoso.com e instálala en el móvil con "Añadir a pantalla de inicio".

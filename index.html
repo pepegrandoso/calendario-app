@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Calendario</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2740ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Calendario">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{
+  --noche:#22c3e6;--manana:#c5e01b;--tarde:#ff6fb5;
+  --bg:#f3f3f1;--cell:#fff;--line:#e4e4e2;--ink:#1d1d1f;--mut:#8a8a8e;
+  --we:#e4e4e4;--fest:#4a4a4f;--sel:#2740ff;--kid:#ece5ff;--vac:#e1f5e1;--card:#fff;--accent:#2740ff;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#121214;--cell:#1d1d20;--line:#2c2c30;--ink:#f2f2f2;--mut:#9a9aa0;--we:#2a2a2e;--fest:#6a6a72;--kid:#33294d;--vac:#1f3a21;--card:#1d1d20;--accent:#7b8cff;--sel:#6d7dff}
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding-bottom:170px}
+body.ro{padding-bottom:24px}
+header{position:sticky;top:0;z-index:20;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 12px 6px;border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:8px}
+.top h1{font-size:18px;margin:0;flex:1}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 10px;font-size:14px;display:flex;align-items:center;gap:5px}
+.yr{display:flex;align-items:center;gap:4px}
+.yr b{min-width:42px;text-align:center}
+.avisos.has{border-color:#e5a100;color:#b57a00;font-weight:600}
+.layers{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
+.layers::-webkit-scrollbar{display:none}
+.lay{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:4px 10px;font-size:12px;display:flex;align-items:center;gap:5px}
+.lay.off{opacity:.4;text-decoration:line-through}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+.sync{font-size:11px;color:var(--mut);padding:6px 12px 0;display:flex;justify-content:space-between}
+.sync.off{color:#b57a00;font-weight:600}
+.months{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px;padding:12px}
+.month{scroll-margin-top:110px}
+.month h3{margin:0 0 6px;font-size:15px;letter-spacing:.08em}
+.grid{display:grid;grid-template-columns:26px repeat(7,1fr);border-radius:6px;overflow:hidden}
+.hd{font-size:10px;color:var(--mut);text-align:center;padding:2px 0}
+.wl{border:0;background:transparent;font-weight:700;font-size:14px;color:var(--ink);padding:0;min-height:46px}
+.d{position:relative;min-height:46px;background:var(--cell);box-shadow:inset -1px -1px 0 var(--line);text-align:center;padding-top:5px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.d.empty{background:transparent;box-shadow:none;cursor:default}
+.d.we{background:var(--we)}
+.d.kid{background:var(--kid)}
+.d.vac{background:var(--vac)}
+.d.libre{background-image:repeating-linear-gradient(135deg,transparent 0 5px,rgba(120,120,120,.18) 5px 7px)}
+.d.fest{background:var(--fest);color:#fff}
+.d.star{outline:2.5px solid var(--sel);outline-offset:-2.5px;z-index:2}
+.d.rs{outline:2.5px dashed #ff8a00;outline-offset:-2.5px;z-index:3}
+.num{display:inline-flex;width:24px;height:24px;align-items:center;justify-content:center;border-radius:50%;font-size:15px}
+.num.today{box-shadow:0 0 0 1.5px #e5484d}
+.mk{position:absolute;left:0;right:0;bottom:7px;font-size:10px;line-height:1;display:flex;justify-content:center;align-items:center;gap:2px}
+.ic{width:12px;height:12px;display:inline-block;vertical-align:-2px;flex:none}
+.mk .ic{width:11px;height:11px;vertical-align:0}
+.bar{position:absolute;left:0;right:0;bottom:0;height:5px}
+.bar.M{background:var(--manana)}.bar.T{background:var(--tarde)}.bar.N{background:var(--noche)}
+.toolbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px rgba(0,0,0,.08)}
+.row1{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--ink);padding:6px 12px;font-size:13px}
+.seg button.on{background:var(--accent);color:#fff}
+#hint{font-size:12px;color:var(--mut);flex:1;line-height:1.25}
+.tools{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;align-items:center}
+.tools::-webkit-scrollbar{display:none}
+.grp{flex:none;font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin:0 2px 0 8px}
+.tool{flex:none;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 11px;font-size:13px;display:flex;align-items:center;gap:6px}
+.tool.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset;font-weight:600}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:none;align-items:flex-end;justify-content:center}
+.modal.show{display:flex}
+.sheet{background:var(--card);width:100%;max-width:480px;border-radius:16px 16px 0 0;padding:16px calc(16px) calc(16px + env(safe-area-inset-bottom));max-height:80vh;overflow:auto}
+.sheet h2{margin:0 0 10px;font-size:16px}
+.sheet label{display:block;font-size:13px;margin:10px 0 4px;color:var(--mut)}
+.sheet input,.sheet select,.sheet textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
+.sheet textarea{min-height:80px}
+.sheet .btns{display:flex;gap:8px;margin-top:12px}
+.sheet .btns button,.full{flex:1;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:10px;font-size:14px}
+.sheet .btns .pri,.pri{background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important}
+.sheet .btns .dng{color:#c0392b}
+.row{display:block;width:100%;text-align:left;padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--bg);color:var(--ink);font-size:14px}
+.row small{display:block;color:var(--mut)}
+.err{color:#c0392b;font-size:13px;margin-top:8px}
+.msg{font-size:13px;color:var(--mut)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:190px;background:#222;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;z-index:60;max-width:90%}
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+#login form{width:100%;max-width:360px;background:var(--card);padding:24px;border-radius:16px;box-shadow:0 2px 14px rgba(0,0,0,.08)}
+#login h1{margin:0 0 4px;font-size:22px}
+#login label{display:block;font-size:13px;margin:14px 0 4px;color:var(--mut)}
+#login input{width:100%;border:1px solid var(--line);border-radius:8px;padding:11px;background:var(--bg);color:var(--ink);font-size:16px}
+#login button{margin-top:18px;width:100%;padding:12px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-size:16px}
+@media (min-width:700px){.sheet{border-radius:16px;margin-bottom:40px}.modal{align-items:center}}
+</style>
+</head>
+<body>
+
+<div id="login" hidden>
+  <form id="lf">
+    <h1>Calendario</h1>
+    <div class="msg" id="lmsg">Entra con tu cuenta</div>
+    <label for="le">Email</label>
+    <input id="le" type="email" autocomplete="username" required>
+    <label for="lp">Contraseña</label>
+    <input id="lp" type="password" autocomplete="current-password" required>
+    <div class="err" id="lerr"></div>
+    <button type="submit">Entrar</button>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <div class="top">
+      <h1>Calendario</h1>
+      <div class="yr"><button class="btn" id="py" aria-label="Año anterior">‹</button><b id="yl"></b><button class="btn" id="ny" aria-label="Año siguiente">›</button></div>
+      <button class="btn avisos" id="avisos"></button>
+      <button class="btn" id="acct" aria-label="Cuenta"></button>
+    </div>
+    <div class="layers" id="layers"></div>
+  </header>
+  <div class="sync" id="sync"><span id="syncTxt"></span><span id="roleTxt"></span></div>
+  <main class="months" id="months"></main>
+
+  <div class="toolbar" id="toolbar">
+    <div class="row1">
+      <div class="seg" id="modes">
+        <button data-m="day" class="on">Día</button>
+        <button data-m="week">Semana</button>
+        <button data-m="range">Rango</button>
+      </div>
+      <div id="hint"></div>
+    </div>
+    <div class="tools" id="tools"></div>
+  </div>
+</div>
+
+<div class="modal" id="noteModal"><div class="sheet">
+  <h2 id="noteTitle">Nota</h2>
+  <textarea id="noteText" maxlength="500" placeholder="Escribe una nota para este día…"></textarea>
+  <div class="btns"><button id="noteDel" class="dng">Borrar</button><button id="noteClose">Cerrar</button><button class="pri" id="noteSave">Guardar</button></div>
+</div></div>
+
+<div class="modal" id="warnModal"><div class="sheet">
+  <h2>Avisos</h2>
+  <div id="warnList"></div>
+  <div class="btns"><button id="warnClose">Cerrar</button></div>
+</div></div>
+
+<div class="modal" id="acctModal"><div class="sheet">
+  <h2 id="acctName"></h2>
+  <div class="msg" id="acctInfo"></div>
+  <div id="pwBox" hidden>
+    <label>Contraseña actual</label><input id="pwCur" type="password" autocomplete="current-password">
+    <label>Contraseña nueva (mín. 8)</label><input id="pwNew" type="password" autocomplete="new-password">
+    <div class="err" id="pwErr"></div>
+    <div class="btns"><button id="pwCancel">Cancelar</button><button class="pri" id="pwSave">Cambiar</button></div>
+  </div>
+  <div id="acctBtns" style="margin-top:12px;display:grid;gap:8px">
+    <button class="full" id="pwOpen">Cambiar mi contraseña</button>
+    <button class="full" id="usersOpen" hidden>Gestionar usuarios</button>
+    <button class="full" id="logoutBtn">Cerrar sesión</button>
+    <button class="full" id="acctClose">Cerrar</button>
+  </div>
+</div></div>
+
+<div class="modal" id="usersModal"><div class="sheet">
+  <h2>Usuarios</h2>
+  <div id="usersList"></div>
+  <h2 id="uFormTitle" style="margin-top:14px">Añadir usuario</h2>
+  <label>Nombre</label><input id="uName" maxlength="60">
+  <label>Email</label><input id="uEmail" type="email" autocomplete="off">
+  <label>Permisos</label>
+  <select id="uRole">
+    <option value="viewer">Solo ver</option>
+    <option value="editor">Ver y editar</option>
+    <option value="admin">Administrador</option>
+  </select>
+  <label id="uPassLbl">Contraseña (mín. 8)</label><input id="uPass" type="password" autocomplete="new-password">
+  <div class="err" id="uErr"></div>
+  <div class="btns">
+    <button id="uDel" class="dng" hidden>Eliminar</button>
+    <button id="uNew" hidden>Nuevo</button>
+    <button id="uClose">Cerrar</button>
+    <button class="pri" id="uSave">Guardar</button>
+  </div>
+</div></div>
+
+<div id="toast" hidden></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MES = ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+const MESc = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const ROLE_TXT = {admin:'Administrador', editor:'Ver y editar', viewer:'Solo ver'};
+const pad = n => String(n).padStart(2,'0');
+const iso = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d); };
+const addDays = (d,n) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n);
+const monday = d => addDays(d, -((d.getDay()+6)%7));
+const todayISO = iso(new Date());
+const clone = o => JSON.parse(JSON.stringify(o));
+
+// ---------- Almacenamiento local (solo caché y cambios pendientes) ----------
+const K_CACHE = 'cal-cache-v1', K_PEND = 'cal-pending-v1';
+const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch(e) { return null; } };
+const lsSet = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {} };
+const lsDel = k => { try { localStorage.removeItem(k); } catch(e) {} };
+
+// ---------- Estado ----------
+let me = null;
+let state = {days:{}, wk:{}};
+let pending = lsGet(K_PEND) || {days:{}, weeks:{}};
+let year = new Date().getFullYear(), tool = 'pN', mode = 'day', rangeStart = null;
+let status = 'ok', flushing = false, firstRender = true;
+const layers = {p:true,m:true,k:true,v:true,l:true,h:true,s:true,n:true};
+const canEdit = () => !!me && (me.role === 'admin' || me.role === 'editor');
+const pendingCount = () => Object.keys(pending.days).length + Object.keys(pending.weeks).length;
+const savePending = () => lsSet(K_PEND, pending);
+
+// ---------- API ----------
+async function api(action, opts = {}) {
+  const {method = 'GET', body, params} = opts;
+  let url = 'api.php?action=' + action;
+  if (params) url += '&' + new URLSearchParams(params);
+  const r = await fetch(url, {
+    method, credentials: 'same-origin',
+    headers: {'X-Requested-With': 'calendario', 'Content-Type': 'application/json'},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  let j = null; try { j = await r.json(); } catch(e) {}
+  if (!r.ok) { const e = new Error((j && j.error) || ('Error ' + r.status)); e.status = r.status; throw e; }
+  return j;
+}
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3500);
+}
+
+// ---------- Iconos ----------
+const SVGA = 'class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+const ICO = {
+  k:`<svg ${SVGA}><circle cx="12" cy="7.5" r="3.5"/><path d="M5.5 21c0-4 2.9-7 6.5-7s6.5 3 6.5 7"/></svg>`,
+  v:`<svg ${SVGA}><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`,
+  l:`<svg ${SVGA}><path d="M4 11V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3M3 11a2 2 0 0 1 2 2v2h14v-2a2 2 0 0 1 2-2M5 15v3M19 15v3"/></svg>`,
+  n:`<svg ${SVGA}><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6"/></svg>`,
+  h:`<svg ${SVGA}><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>`,
+  s:`<svg ${SVGA}><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/></svg>`,
+  x:`<svg ${SVGA}><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>`,
+  w:`<svg ${SVGA}><path d="M12 3l10 18H2zM12 10v5M12 18v.5"/></svg>`,
+  u:`<svg ${SVGA}><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>`
+};
+const LAYERDEFS = [
+  {k:'p',t:'Pareja',sw:'linear-gradient(90deg,var(--manana),var(--tarde),var(--noche))'},
+  {k:'m',t:'Otro M/T/N'},
+  {k:'k',t:ICO.k+' Niños',sw:'var(--kid)'},
+  {k:'v',t:ICO.v+' Vacaciones',sw:'var(--vac)'},
+  {k:'l',t:ICO.l+' Libre',sw:'repeating-linear-gradient(135deg,#ccc 0 2px,#fff 2px 4px)'},
+  {k:'h',t:ICO.h+' Festivos',sw:'var(--fest)'},
+  {k:'s',t:ICO.s+' Destacados'},
+  {k:'n',t:ICO.n+' Notas'}
+];
+const TOOLS = [
+  {id:'pM',g:'Pareja',label:'Mañana',kind:'p',val:'M',sw:'var(--manana)'},
+  {id:'pT',g:'',label:'Tarde',kind:'p',val:'T',sw:'var(--tarde)'},
+  {id:'pN',g:'',label:'Noche',kind:'p',val:'N',sw:'var(--noche)'},
+  {id:'mM',g:'Otro',label:'M',kind:'m',val:'M'},
+  {id:'mT',g:'',label:'T',kind:'m',val:'T'},
+  {id:'mN',g:'',label:'N',kind:'m',val:'N'},
+  {id:'k',g:'Marcar',label:ICO.k+' Niños',kind:'f',key:'k'},
+  {id:'v',g:'',label:ICO.v+' Vacaciones',kind:'f',key:'v'},
+  {id:'l',g:'',label:ICO.l+' Libre',kind:'f',key:'l'},
+  {id:'h',g:'',label:ICO.h+' Festivo',kind:'f',key:'h'},
+  {id:'s',g:'',label:ICO.s+' Destacar',kind:'f',key:'s'},
+  {id:'n',g:'',label:ICO.n+' Nota',kind:'note'},
+  {id:'x',g:'',label:ICO.x+' Borrar',kind:'clear'}
+];
+
+// ---------- Pintado ----------
+function dayHTML(d) {
+  const i = iso(d), o = state.days[i] || {}, w = d.getDay();
+  const c = ['d'];
+  if (w === 0 || w === 6) c.push('we');
+  if (o.h && layers.h) c.push('fest');
+  if (o.k && layers.k) c.push('kid');
+  if (o.v && layers.v) c.push('vac');
+  if (o.l && layers.l) c.push('libre');
+  if (o.s && layers.s) c.push('star');
+  if (rangeStart === i) c.push('rs');
+  let mk = '';
+  if (o.k && layers.k) mk += ICO.k;
+  if (o.v && layers.v) mk += ICO.v;
+  if (o.l && layers.l) mk += ICO.l;
+  if (o.n && layers.n) mk += ICO.n;
+  const bar = (o.p && layers.p) ? `<i class="bar ${o.p}"></i>` : '';
+  return `<div class="${c.join(' ')}" data-iso="${i}"><span class="num${i===todayISO?' today':''}">${d.getDate()}</span><span class="mk">${mk}</span>${bar}</div>`;
+}
+function monthHTML(y, m) {
+  const first = new Date(y,m,1), last = new Date(y,m+1,0);
+  let h = `<section class="month" id="m${m}"><h3>${MES[m]}</h3><div class="grid"><div class="hd"></div>` + ['L','M','X','J','V','S','D'].map(x => `<div class="hd">${x}</div>`).join('');
+  for (let r = monday(first); r <= last; r = addDays(r,7)) {
+    const mi = iso(r), L = state.wk[mi] || '';
+    h += `<button class="wl" data-wk="${mi}" aria-label="Turno de Otro">${layers.m ? L : ''}</button>`;
+    for (let k = 0; k < 7; k++) {
+      const d = addDays(r,k);
+      h += d.getMonth() !== m ? '<div class="d empty"></div>' : dayHTML(d);
+    }
+  }
+  return h + '</div></section>';
+}
+function warnings() {
+  const out = [];
+  for (let r = monday(new Date(year,0,1)); r.getFullYear() <= year; r = addDays(r,7)) {
+    let kids = false, night = false;
+    for (let k = 0; k < 7; k++) {
+      const o = state.days[iso(addDays(r,k))] || {};
+      if (o.k) kids = true;
+      if (o.p === 'N' && k < 5) night = true;
+    }
+    if (kids && night) out.push({mon: iso(r), txt: `Semana del ${r.getDate()} ${MESc[r.getMonth()]}: tienes a los niños y tu pareja hace noches.`});
+  }
+  return out;
+}
+function render() {
+  const y = window.scrollY;
+  $('yl').textContent = year;
+  let h = ''; for (let m = 0; m < 12; m++) h += monthHTML(year, m);
+  $('months').innerHTML = h;
+  window.scrollTo(0, y);
+  const w = warnings(), b = $('avisos');
+  b.innerHTML = ICO.w + ' ' + w.length; b.classList.toggle('has', w.length > 0);
+  renderHint();
+  if (firstRender && year === new Date().getFullYear()) {
+    firstRender = false;
+    const el = $('m' + new Date().getMonth());
+    if (el) setTimeout(() => el.scrollIntoView(), 30);
+  }
+}
+function renderLayers() {
+  $('layers').innerHTML = LAYERDEFS.map(l => `<button class="lay${layers[l.k]?'':' off'}" data-l="${l.k}">${l.sw?`<span class="sw" style="background:${l.sw}"></span>`:''}${l.t}</button>`).join('');
+}
+function renderTools() {
+  $('tools').innerHTML = TOOLS.map(t => (t.g ? `<span class="grp">${t.g}</span>` : '') + `<button class="tool${t.id===tool?' on':''}" data-t="${t.id}">${t.sw?`<span class="sw" style="background:${t.sw}"></span>`:''}${t.label}</button>`).join('');
+}
+function renderHint() {
+  const t = TOOLS.find(x => x.id === tool); let s;
+  if (t.kind === 'note') s = 'Toca un día para escribir una nota';
+  else if (mode === 'range') s = rangeStart ? 'Ahora toca el último día del rango' : 'Toca el primer día del rango';
+  else if (mode === 'week') s = t.kind === 'p' ? 'Toca un día: se aplica de lunes a viernes' : 'Toca un día: se aplica a toda la semana';
+  else s = t.kind === 'm' ? 'Toca un día de la semana (o la letra de la izquierda)' : 'Toca un día para aplicar';
+  $('hint').textContent = s;
+}
+function setStatus(s) {
+  status = s;
+  const n = pendingCount(), el = $('sync');
+  el.classList.toggle('off', s === 'offline');
+  $('syncTxt').textContent = s === 'offline' ? ('Sin conexión' + (n ? ' · ' + n + ' cambios pendientes' : '')) : (s === 'saving' ? 'Guardando…' : (n ? n + ' cambios pendientes' : '✓ Sincronizado'));
+}
+function showApp() {
+  $('login').hidden = true; $('app').hidden = false;
+  document.body.classList.toggle('ro', !canEdit());
+  $('toolbar').hidden = !canEdit();
+  $('acct').innerHTML = ICO.u + ' ' + esc(me.name.split(' ')[0]);
+  $('roleTxt').textContent = ROLE_TXT[me.role] || '';
+  renderLayers(); renderTools(); render(); setStatus(status);
+}
+function showLogin(msg) {
+  $('app').hidden = true; $('login').hidden = false;
+  $('lmsg').textContent = msg || 'Entra con tu cuenta';
+  $('lerr').textContent = '';
+}
+
+// ---------- Datos ----------
+function applyPending() {
+  for (const i in pending.days) { if (pending.days[i]) state.days[i] = clone(pending.days[i]); else delete state.days[i]; }
+  for (const m in pending.weeks) { if (pending.weeks[m]) state.wk[m] = pending.weeks[m]; else delete state.wk[m]; }
+}
+function writeCache() { lsSet(K_CACHE, {me, year, days: state.days, wk: state.wk}); }
+async function loadYear(silent) {
+  const before = JSON.stringify(state) + year;
+  const d = await api('data', {params: {year}});
+  me = d.user;
+  for (const k in state.days) if (k >= d.from && k <= d.to) delete state.days[k];
+  for (const k in state.wk) if (k >= d.from && k <= d.to) delete state.wk[k];
+  Object.assign(state.days, d.days); Object.assign(state.wk, d.weeks);
+  applyPending();
+  writeCache();
+  if (!silent || JSON.stringify(state) + year !== before) render();
+  if (status === 'offline') setStatus('ok'); else setStatus(status);
+}
+
+// ---------- Edición ----------
+function getDay(i) { return state.days[i] || (state.days[i] = {}); }
+function cleanup(i) { const o = state.days[i]; if (o && !Object.values(o).some(v => v)) delete state.days[i]; }
+function applyTool(list, t) {
+  const T = {days: [], weeks: []};
+  if (t.kind === 'p') {
+    const ds = list.length === 1 ? list : list.filter(i => { const w = parse(i).getDay(); return w !== 0 && w !== 6; });
+    const all = ds.length && ds.every(i => (state.days[i] || {}).p === t.val);
+    ds.forEach(i => { if (all) delete getDay(i).p; else getDay(i).p = t.val; cleanup(i); });
+    T.days = ds;
+  } else if (t.kind === 'f') {
+    const all = list.every(i => (state.days[i] || {})[t.key]);
+    list.forEach(i => { if (all) delete getDay(i)[t.key]; else getDay(i)[t.key] = true; cleanup(i); });
+    T.days = list.slice();
+  } else if (t.kind === 'm') {
+    const mons = [...new Set(list.map(i => iso(monday(parse(i)))))];
+    const all = mons.every(m => state.wk[m] === t.val);
+    mons.forEach(m => { if (all) delete state.wk[m]; else state.wk[m] = t.val; });
+    T.weeks = mons;
+  } else if (t.kind === 'clear') {
+    list.forEach(i => delete state.days[i]);
+    T.days = list.slice();
+  }
+  return T;
+}
+function commit(T) {
+  T.days.forEach(i => { pending.days[i] = state.days[i] ? clone(state.days[i]) : null; });
+  T.weeks.forEach(m => { pending.weeks[m] = state.wk[m] || null; });
+  savePending(); writeCache(); render(); setStatus(status); flush();
+}
+async function flush() {
+  if (flushing || !canEdit() || !pendingCount()) { if (!pendingCount() && status !== 'offline') setStatus('ok'); return; }
+  flushing = true; setStatus('saving');
+  const snap = clone(pending);
+  try {
+    await api('save', {method: 'POST', body: snap});
+    for (const k in snap.days) if (JSON.stringify(pending.days[k]) === JSON.stringify(snap.days[k])) delete pending.days[k];
+    for (const k in snap.weeks) if (pending.weeks[k] === snap.weeks[k]) delete pending.weeks[k];
+    savePending(); status = 'ok'; setStatus('ok');
+  } catch (e) {
+    if (e.status === 401) { status = 'offline'; setStatus('offline'); showLogin('Tu sesión ha caducado. Entra de nuevo: tus cambios pendientes se conservan.'); }
+    else if (e.status === 403) { pending = {days:{}, weeks:{}}; savePending(); toast(e.message); try { await loadYear(); } catch(_) {} }
+    else if (e.status && e.status < 500) { toast(e.message); status = 'ok'; setStatus('ok'); }
+    else { status = 'offline'; setStatus('offline'); }
+  } finally { flushing = false; }
+}
+
+function onDay(i) {
+  if (!canEdit()) { const o = state.days[i]; if (o && o.n) openNote(i); return; }
+  const t = TOOLS.find(x => x.id === tool);
+  if (t.kind === 'note') { openNote(i); return; }
+  let list;
+  if (mode === 'range') {
+    if (!rangeStart) { rangeStart = i; render(); return; }
+    let a = rangeStart, b = i; if (a > b) [a,b] = [b,a];
+    rangeStart = null; list = [];
+    for (let d = parse(a); iso(d) <= b; d = addDays(d,1)) list.push(iso(d));
+  } else if (mode === 'week') {
+    const m = monday(parse(i)), n = t.kind === 'p' ? 5 : 7;
+    list = [...Array(n)].map((_,k) => iso(addDays(m,k)));
+  } else list = [i];
+  commit(applyTool(list, t));
+}
+
+$('months').addEventListener('click', e => {
+  const wl = e.target.closest('.wl');
+  if (wl) {
+    if (!canEdit()) return;
+    const m = wl.dataset.wk, cyc = ['M','T','N',''], cur = state.wk[m] || '';
+    const nx = cyc[(cyc.indexOf(cur) + 1) % 4];
+    if (nx) state.wk[m] = nx; else delete state.wk[m];
+    commit({days: [], weeks: [m]}); return;
+  }
+  const d = e.target.closest('.d[data-iso]');
+  if (d) onDay(d.dataset.iso);
+});
+$('modes').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  mode = b.dataset.m; rangeStart = null;
+  document.querySelectorAll('#modes button').forEach(x => x.classList.toggle('on', x === b));
+  render();
+});
+$('tools').addEventListener('click', e => {
+  const b = e.target.closest('.tool'); if (!b) return;
+  tool = b.dataset.t; rangeStart = null; renderTools(); render();
+});
+$('layers').addEventListener('click', e => {
+  const b = e.target.closest('.lay'); if (!b) return;
+  layers[b.dataset.l] = !layers[b.dataset.l]; renderLayers(); render();
+});
+async function changeYear(n) {
+  year += n; render();
+  try { await loadYear(); } catch(e) { setStatus('offline'); }
+}
+$('py').onclick = () => changeYear(-1);
+$('ny').onclick = () => changeYear(1);
+
+// ---------- Notas ----------
+let noteISO = null;
+function openNote(i) {
+  noteISO = i; const d = parse(i), ro = !canEdit();
+  $('noteTitle').textContent = 'Nota · ' + d.getDate() + ' ' + MESc[d.getMonth()] + ' ' + d.getFullYear();
+  $('noteText').value = (state.days[i] || {}).n || '';
+  $('noteText').readOnly = ro; $('noteSave').hidden = ro; $('noteDel').hidden = ro;
+  $('noteModal').classList.add('show');
+}
+const closeNote = () => $('noteModal').classList.remove('show');
+$('noteClose').onclick = closeNote;
+$('noteSave').onclick = () => {
+  const v = $('noteText').value.trim();
+  if (v) getDay(noteISO).n = v; else if (state.days[noteISO]) delete state.days[noteISO].n;
+  cleanup(noteISO); closeNote(); commit({days: [noteISO], weeks: []});
+};
+$('noteDel').onclick = () => {
+  if (state.days[noteISO]) delete state.days[noteISO].n;
+  cleanup(noteISO); closeNote(); commit({days: [noteISO], weeks: []});
+};
+
+// ---------- Avisos ----------
+$('avisos').onclick = () => {
+  const w = warnings();
+  $('warnList').innerHTML = w.length ? w.map(x => `<button class="row" data-mon="${x.mon}">${esc(x.txt)}</button>`).join('') : '<p class="msg">Sin avisos. Aparecen cuando una semana con los niños coincide con noches de tu pareja.</p>';
+  $('warnModal').classList.add('show');
+};
+$('warnClose').onclick = () => $('warnModal').classList.remove('show');
+$('warnList').addEventListener('click', e => {
+  const b = e.target.closest('.row'); if (!b) return;
+  $('warnModal').classList.remove('show');
+  const el = document.querySelector(`.wl[data-wk="${b.dataset.mon}"]`);
+  if (el) el.scrollIntoView({block: 'center', behavior: 'smooth'});
+});
+
+// ---------- Cuenta ----------
+$('acct').onclick = () => {
+  $('acctName').textContent = me.name;
+  $('acctInfo').textContent = me.email + ' · ' + (ROLE_TXT[me.role] || '');
+  $('usersOpen').hidden = me.role !== 'admin';
+  $('pwBox').hidden = true; $('acctBtns').hidden = false;
+  $('acctModal').classList.add('show');
+};
+$('acctClose').onclick = () => $('acctModal').classList.remove('show');
+$('pwOpen').onclick = () => { $('pwBox').hidden = false; $('acctBtns').hidden = true; $('pwCur').value = ''; $('pwNew').value = ''; $('pwErr').textContent = ''; };
+$('pwCancel').onclick = () => { $('pwBox').hidden = true; $('acctBtns').hidden = false; };
+$('pwSave').onclick = async () => {
+  try {
+    await api('change_password', {method: 'POST', body: {current: $('pwCur').value, new: $('pwNew').value}});
+    $('pwBox').hidden = true; $('acctBtns').hidden = false; toast('Contraseña cambiada');
+  } catch(e) { $('pwErr').textContent = e.message; }
+};
+$('logoutBtn').onclick = async () => {
+  if (pendingCount() && !confirm('Tienes ' + pendingCount() + ' cambios sin enviar. Si cierras sesión se perderán. ¿Cerrar sesión?')) return;
+  try { await api('logout', {method: 'POST'}); } catch(e) {}
+  lsDel(K_CACHE); lsDel(K_PEND);
+  pending = {days:{}, weeks:{}}; state = {days:{}, wk:{}}; me = null;
+  $('acctModal').classList.remove('show'); showLogin();
+};
+
+// ---------- Usuarios (admin) ----------
+let editingUser = 0;
+function clearUserForm() {
+  editingUser = 0; $('uFormTitle').textContent = 'Añadir usuario';
+  $('uName').value = ''; $('uEmail').value = ''; $('uRole').value = 'viewer'; $('uPass').value = '';
+  $('uPassLbl').textContent = 'Contraseña (mín. 8)'; $('uErr').textContent = '';
+  $('uDel').hidden = true; $('uNew').hidden = true;
+}
+async function loadUsers() {
+  try {
+    const d = await api('users');
+    $('usersList').innerHTML = d.users.map(u => `<button class="row" data-u="${u.id}">${esc(u.name)}<small>${esc(u.email)} · ${esc(ROLE_TXT[u.role] || u.role)}</small></button>`).join('');
+    $('usersList').users = d.users;
+  } catch(e) { $('usersList').textContent = e.message; }
+}
+$('usersOpen').onclick = () => { $('acctModal').classList.remove('show'); clearUserForm(); loadUsers(); $('usersModal').classList.add('show'); };
+$('uClose').onclick = () => $('usersModal').classList.remove('show');
+$('uNew').onclick = clearUserForm;
+$('usersList').addEventListener('click', e => {
+  const b = e.target.closest('.row'); if (!b) return;
+  const u = ($('usersList').users || []).find(x => String(x.id) === b.dataset.u); if (!u) return;
+  editingUser = u.id; $('uFormTitle').textContent = 'Editar usuario';
+  $('uName').value = u.name; $('uEmail').value = u.email; $('uRole').value = u.role; $('uPass').value = '';
+  $('uPassLbl').textContent = 'Nueva contraseña (déjala vacía para no cambiarla)'; $('uErr').textContent = '';
+  $('uDel').hidden = u.id === me.id; $('uNew').hidden = false;
+});
+$('uSave').onclick = async () => {
+  try {
+    await api('user_save', {method: 'POST', body: {id: editingUser, name: $('uName').value, email: $('uEmail').value, role: $('uRole').value, password: $('uPass').value}});
+    clearUserForm(); await loadUsers(); toast('Usuario guardado');
+  } catch(e) { $('uErr').textContent = e.message; }
+};
+$('uDel').onclick = async () => {
+  if (!editingUser || !confirm('¿Eliminar este usuario?')) return;
+  try { await api('user_delete', {method: 'POST', body: {id: editingUser}}); clearUserForm(); await loadUsers(); toast('Usuario eliminado'); }
+  catch(e) { $('uErr').textContent = e.message; }
+};
+
+// ---------- Acceso ----------
+$('lf').addEventListener('submit', async e => {
+  e.preventDefault(); $('lerr').textContent = '';
+  try {
+    const d = await api('login', {method: 'POST', body: {email: $('le').value, password: $('lp').value}});
+    me = d.user; $('lp').value = '';
+    state = {days:{}, wk:{}};
+    showApp();
+    try { await loadYear(); } catch(_) { setStatus('offline'); }
+    flush();
+  } catch(err) { $('lerr').textContent = err.status ? err.message : 'Sin conexión con el servidor'; }
+});
+
+async function boot() {
+  const c = lsGet(K_CACHE);
+  try {
+    const d = await api('me'); me = d.user;
+    if (c && c.me && c.me.id === me.id) { state = {days: c.days || {}, wk: c.wk || {}}; applyPending(); }
+    showApp();
+    await loadYear();
+    flush();
+  } catch(e) {
+    if (e.status === 401) showLogin();
+    else if (c && c.me) { me = c.me; state = {days: c.days || {}, wk: c.wk || {}}; year = c.year || year; applyPending(); status = 'offline'; showApp(); }
+    else showLogin('No hay conexión con el servidor');
+  }
+}
+
+// Sincronización: al volver a tener red, al volver a la app y cada minuto
+window.addEventListener('online', () => { if (me) { status = 'ok'; flush().then(() => loadYear(true).catch(() => {})); } });
+window.addEventListener('offline', () => { if (me) { status = 'offline'; setStatus('offline'); } });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && me && !pendingCount()) loadYear(true).catch(() => setStatus('offline'));
+});
+setInterval(() => {
+  if (!me || document.visibilityState !== 'visible') return;
+  if (pendingCount()) flush(); else loadYear(true).catch(() => { status = 'offline'; setStatus('offline'); });
+}, 60000);
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+boot();
+</script>
+</body>
+</html>
