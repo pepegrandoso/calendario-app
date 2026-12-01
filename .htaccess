@@ -7,7 +7,7 @@ RewriteCond %{HTTP:X-Forwarded-Proto} !https
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
 # Archivos internos: nunca accesibles desde el navegador
-<FilesMatch "^(config|inc)\.php$">
+<FilesMatch "^(config|inc|backup)\.php$">
   Require all denied
 </FilesMatch>
 <FilesMatch "\.(sql|log|md)$">
