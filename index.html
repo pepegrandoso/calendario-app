@@ -217,7 +217,7 @@ const lsDel = k => { try { localStorage.removeItem(k); } catch(e) {} };
 let me = null;
 let state = {days:{}, wk:{}};
 let pending = lsGet(K_PEND) || {days:{}, weeks:{}};
-let year = new Date().getFullYear(), tool = 'pN', mode = 'day', rangeStart = null;
+let span = 2, year = new Date().getFullYear(), tool = 'pN', mode = 'day', rangeStart = null;
 let status = 'ok', flushing = false, firstRender = true;
 const layers = {p:true,m:true,k:true,v:true,l:true,h:true,s:true,n:true};
 const canEdit = () => !!me && (me.role === 'admin' || me.role === 'editor');
@@ -303,7 +303,7 @@ function dayHTML(d) {
 }
 function monthHTML(y, m) {
   const first = new Date(y,m,1), last = new Date(y,m+1,0);
-  let h = `<section class="month" id="m${m}"><h3>${MES[m]}</h3><div class="grid"><div class="hd"></div>` + ['L','M','X','J','V','S','D'].map(x => `<div class="hd">${x}</div>`).join('');
+  let h = `<section class="month" id="m${y}-${m}" data-y="${y}"><h3>${MES[m]} ${y}</h3><div class="grid"><div class="hd"></div>` + ['L','M','X','J','V','S','D'].map(x => `<div class="hd">${x}</div>`).join('');
   for (let r = monday(first); r <= last; r = addDays(r,7)) {
     const mi = iso(r), L = state.wk[mi] || '';
     h += `<button class="wl" data-wk="${mi}" aria-label="Turno de Otro">${layers.m ? L : ''}</button>`;
@@ -316,7 +316,7 @@ function monthHTML(y, m) {
 }
 function warnings() {
   const out = [];
-  for (let r = monday(new Date(year,0,1)); r.getFullYear() <= year; r = addDays(r,7)) {
+  for (let r = monday(new Date(year,0,1)); r.getFullYear() < year + span; r = addDays(r,7)) {
     let kids = false, night = false;
     for (let k = 0; k < 7; k++) {
       const o = state.days[iso(addDays(r,k))] || {};
@@ -330,7 +330,7 @@ function warnings() {
 function render() {
   const y = window.scrollY;
   $('yl').textContent = year;
-  let h = ''; for (let m = 0; m < 12; m++) h += monthHTML(year, m);
+  let h = ''; for (let yy = year; yy < year + span; yy++) for (let m = 0; m < 12; m++) h += monthHTML(yy, m);
   $('months').innerHTML = h;
   window.scrollTo(0, y);
   const w = warnings(), b = $('avisos');
@@ -338,7 +338,7 @@ function render() {
   renderHint();
   if (firstRender && year === new Date().getFullYear()) {
     firstRender = false;
-    const el = $('m' + new Date().getMonth());
+    const el = $('m' + year + '-' + new Date().getMonth());
     if (el) setTimeout(() => el.scrollIntoView(), 30);
   }
 }
@@ -384,7 +384,7 @@ function applyPending() {
 function writeCache() { lsSet(K_CACHE, {me, year, days: state.days, wk: state.wk}); }
 async function loadYear(silent) {
   const before = JSON.stringify(state) + year;
-  const d = await api('data', {params: {year}});
+  const d = await api('data', {params: {year, span}});
   me = d.user;
   for (const k in state.days) if (k >= d.from && k <= d.to) delete state.days[k];
   for (const k in state.wk) if (k >= d.from && k <= d.to) delete state.wk[k];
@@ -486,9 +486,21 @@ $('layers').addEventListener('click', e => {
   layers[b.dataset.l] = !layers[b.dataset.l]; renderLayers(); render();
 });
 async function changeYear(n) {
-  year += n; render();
+  year += n; span = 2; render(); window.scrollTo(0, 0);
   try { await loadYear(); } catch(e) { setStatus('offline'); }
 }
+let extending = false;
+function onScrollYear() {
+  const ms = document.querySelectorAll('.month');
+  let cur = year;
+  for (const m of ms) { if (m.getBoundingClientRect().top <= 140) cur = +m.dataset.y; else break; }
+  if ($('yl').textContent != cur) $('yl').textContent = cur;
+  if (!extending && span < 8 && year + span < 2100 && window.innerHeight + window.scrollY > document.documentElement.scrollHeight - 900) {
+    extending = true; span++; render();
+    loadYear(true).catch(() => {}).finally(() => { extending = false; });
+  }
+}
+window.addEventListener('scroll', onScrollYear, {passive: true});
 $('py').onclick = () => changeYear(-1);
 $('ny').onclick = () => changeYear(1);
 

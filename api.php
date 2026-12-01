@@ -102,8 +102,9 @@ try {
             $u = require_user();
             $y = (int)($_GET['year'] ?? gmdate('Y'));
             if ($y < 2000 || $y > 2100) fail(400, 'Año no válido');
+            $span = max(1, min(8, (int)($_GET['span'] ?? 1)));
             $from = ($y - 1) . '-12-15';
-            $to = ($y + 1) . '-01-15';
+            $to = ($y + $span) . '-01-15';
             $pdo = db();
             $days = [];
             $st = $pdo->prepare('SELECT dt, p, k, v, l, h, s, n FROM days WHERE dt BETWEEN ? AND ?');
