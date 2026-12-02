@@ -204,7 +204,8 @@ const iso = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d); };
 const addDays = (d,n) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n);
 const monday = d => addDays(d, -((d.getDay()+6)%7));
-const todayISO = iso(new Date());
+let todayISO = iso(new Date());
+function checkToday() { const t = iso(new Date()); if (t !== todayISO) { todayISO = t; if (me) render(); } }
 const clone = o => JSON.parse(JSON.stringify(o));
 
 // ---------- Almacenamiento local (solo caché y cambios pendientes) ----------
@@ -634,9 +635,11 @@ async function boot() {
 window.addEventListener('online', () => { if (me) { status = 'ok'; flush().then(() => loadYear(true).catch(() => {})); } });
 window.addEventListener('offline', () => { if (me) { status = 'offline'; setStatus('offline'); } });
 document.addEventListener('visibilitychange', () => {
+  checkToday();
   if (document.visibilityState === 'visible' && me && !pendingCount()) loadYear(true).catch(() => setStatus('offline'));
 });
 setInterval(() => {
+  checkToday();
   if (!me || document.visibilityState !== 'visible') return;
   if (pendingCount()) flush(); else loadYear(true).catch(() => { status = 'offline'; setStatus('offline'); });
 }, 60000);
