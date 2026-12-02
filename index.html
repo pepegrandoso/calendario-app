@@ -29,6 +29,7 @@ header{position:sticky;top:0;z-index:20;background:var(--bg);padding:calc(10px +
 .top h1{font-size:18px;margin:0;flex:1}
 .btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 10px;font-size:14px;display:flex;align-items:center;gap:5px}
 .yr{display:flex;align-items:center;gap:4px}
+.btn:disabled{opacity:.35}
 .yr b{min-width:42px;text-align:center}
 .avisos.has{border-color:#e5a100;color:#b57a00;font-weight:600}
 .layers{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
@@ -218,6 +219,7 @@ const lsDel = k => { try { localStorage.removeItem(k); } catch(e) {} };
 let me = null;
 let state = {days:{}, wk:{}};
 let pending = lsGet(K_PEND) || {days:{}, weeks:{}};
+const MIN_Y = 2026, MIN_M = 9; // el calendario empieza en octubre de 2026
 let span = 2, year = new Date().getFullYear(), tool = 'pN', mode = 'day', rangeStart = null;
 let status = 'ok', flushing = false, firstRender = true;
 const layers = {p:true,m:true,k:true,v:true,l:true,h:true,s:true,n:true};
@@ -331,7 +333,8 @@ function warnings() {
 function render() {
   const y = window.scrollY;
   $('yl').textContent = year;
-  let h = ''; for (let yy = year; yy < year + span; yy++) for (let m = 0; m < 12; m++) h += monthHTML(yy, m);
+  $('py').disabled = year <= MIN_Y;
+  let h = ''; for (let yy = year; yy < year + span; yy++) for (let m = 0; m < 12; m++) { if (yy === MIN_Y && m < MIN_M) continue; h += monthHTML(yy, m); }
   $('months').innerHTML = h;
   window.scrollTo(0, y);
   const w = warnings(), b = $('avisos');
@@ -487,6 +490,7 @@ $('layers').addEventListener('click', e => {
   layers[b.dataset.l] = !layers[b.dataset.l]; renderLayers(); render();
 });
 async function changeYear(n) {
+  if (year + n < MIN_Y) return;
   year += n; span = 2; render(); window.scrollTo(0, 0);
   try { await loadYear(); } catch(e) { setStatus('offline'); }
 }
