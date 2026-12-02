@@ -108,12 +108,12 @@ try {
             $to = ($y + $span) . '-01-15';
             $pdo = db();
             $days = [];
-            $st = $pdo->prepare('SELECT dt, p, k, v, l, h, s, n FROM days WHERE dt BETWEEN ? AND ?');
+            $st = $pdo->prepare('SELECT dt, p, k, v, l, h, s, r, n FROM days WHERE dt BETWEEN ? AND ?');
             $st->execute([$from, $to]);
             foreach ($st->fetchAll() as $r) {
                 $o = [];
                 if ($r['p']) $o['p'] = $r['p'];
-                foreach (['k', 'v', 'l', 'h', 's'] as $f) if ((int)$r[$f]) $o[$f] = true;
+                foreach (['k', 'v', 'l', 'h', 's', 'r'] as $f) if ((int)$r[$f]) $o[$f] = true;
                 if ($r['n'] !== null && $r['n'] !== '') $o['n'] = $r['n'];
                 if ($o) $days[substr((string)$r['dt'], 0, 10)] = $o;
             }
@@ -138,17 +138,17 @@ try {
             try {
                 $ts = now_str();
                 $delD = $pdo->prepare('DELETE FROM days WHERE dt = ?');
-                $putD = $pdo->prepare('REPLACE INTO days (dt, p, k, v, l, h, s, n, upd_by, upd_at) VALUES (?,?,?,?,?,?,?,?,?,?)');
+                $putD = $pdo->prepare('REPLACE INTO days (dt, p, k, v, l, h, s, r, n, upd_by, upd_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)');
                 foreach ($days as $dt => $o) {
                     $dt = clean_date((string)$dt);
                     if (!is_array($o)) { $delD->execute([$dt]); continue; }
                     $p = clean_letter($o['p'] ?? null);
                     $f = [];
-                    foreach (['k', 'v', 'l', 'h', 's'] as $k) $f[$k] = !empty($o[$k]) ? 1 : 0;
+                    foreach (['k', 'v', 'l', 'h', 's', 'r'] as $k) $f[$k] = !empty($o[$k]) ? 1 : 0;
                     $n = isset($o['n']) ? trim((string)$o['n']) : '';
                     if (mb_strlen($n) > 500) $n = mb_substr($n, 0, 500);
                     if ($p === null && !array_sum($f) && $n === '') { $delD->execute([$dt]); continue; }
-                    $putD->execute([$dt, $p, $f['k'], $f['v'], $f['l'], $f['h'], $f['s'], $n === '' ? null : $n, $u['id'], $ts]);
+                    $putD->execute([$dt, $p, $f['k'], $f['v'], $f['l'], $f['h'], $f['s'], $f['r'], $n === '' ? null : $n, $u['id'], $ts]);
                 }
                 $delW = $pdo->prepare('DELETE FROM weeks WHERE wk = ?');
                 $putW = $pdo->prepare('REPLACE INTO weeks (wk, o, upd_by, upd_at) VALUES (?,?,?,?)');

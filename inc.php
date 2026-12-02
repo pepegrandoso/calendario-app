@@ -29,7 +29,23 @@ function db(): PDO {
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         PDO::ATTR_EMULATE_PREPARES => false,
     ]);
+    migrate($pdo);
     return $pdo;
+}
+
+// Añade columnas nuevas a bases de datos ya creadas (se ejecuta solo si faltan)
+function migrate(PDO $pdo): void {
+    $drv = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+    if ($drv === 'sqlite') {
+        $has = false;
+        foreach ($pdo->query('PRAGMA table_info(days)')->fetchAll() as $c) if ($c['name'] === 'r') $has = true;
+        if (!$has && $pdo->query("SELECT name FROM sqlite_master WHERE name='days'")->fetch()) {
+            $pdo->exec('ALTER TABLE days ADD COLUMN r INTEGER NOT NULL DEFAULT 0');
+        }
+    } else {
+        $st = $pdo->query("SHOW COLUMNS FROM days LIKE 'r'");
+        if ($st && !$st->fetch()) $pdo->exec('ALTER TABLE days ADD COLUMN r TINYINT(1) NOT NULL DEFAULT 0 AFTER s');
+    }
 }
 
 function start_session(): void {
@@ -84,7 +100,7 @@ function create_schema(PDO $pdo): void {
     if ($drv === 'sqlite') {
         $sql = [
             "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE, name TEXT NOT NULL, pass_hash TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'viewer', created_at TEXT NOT NULL)",
-            "CREATE TABLE IF NOT EXISTS days (dt TEXT PRIMARY KEY, p TEXT NULL, k INTEGER NOT NULL DEFAULT 0, v INTEGER NOT NULL DEFAULT 0, l INTEGER NOT NULL DEFAULT 0, h INTEGER NOT NULL DEFAULT 0, s INTEGER NOT NULL DEFAULT 0, n TEXT NULL, upd_by INTEGER NULL, upd_at TEXT NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS days (dt TEXT PRIMARY KEY, p TEXT NULL, k INTEGER NOT NULL DEFAULT 0, v INTEGER NOT NULL DEFAULT 0, l INTEGER NOT NULL DEFAULT 0, h INTEGER NOT NULL DEFAULT 0, s INTEGER NOT NULL DEFAULT 0, r INTEGER NOT NULL DEFAULT 0, n TEXT NULL, upd_by INTEGER NULL, upd_at TEXT NOT NULL)",
             "CREATE TABLE IF NOT EXISTS weeks (wk TEXT PRIMARY KEY, o TEXT NOT NULL, upd_by INTEGER NULL, upd_at TEXT NOT NULL)",
             "CREATE TABLE IF NOT EXISTS login_attempts (ip TEXT NOT NULL, ts INTEGER NOT NULL)",
         ];
@@ -92,7 +108,7 @@ function create_schema(PDO $pdo): void {
         $t = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
         $sql = [
             "CREATE TABLE IF NOT EXISTS users (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, email VARCHAR(190) NOT NULL UNIQUE, name VARCHAR(60) NOT NULL, pass_hash VARCHAR(255) NOT NULL, role VARCHAR(10) NOT NULL DEFAULT 'viewer', created_at DATETIME NOT NULL) $t",
-            "CREATE TABLE IF NOT EXISTS days (dt DATE NOT NULL PRIMARY KEY, p CHAR(1) NULL, k TINYINT(1) NOT NULL DEFAULT 0, v TINYINT(1) NOT NULL DEFAULT 0, l TINYINT(1) NOT NULL DEFAULT 0, h TINYINT(1) NOT NULL DEFAULT 0, s TINYINT(1) NOT NULL DEFAULT 0, n VARCHAR(500) NULL, upd_by INT UNSIGNED NULL, upd_at DATETIME NOT NULL) $t",
+            "CREATE TABLE IF NOT EXISTS days (dt DATE NOT NULL PRIMARY KEY, p CHAR(1) NULL, k TINYINT(1) NOT NULL DEFAULT 0, v TINYINT(1) NOT NULL DEFAULT 0, l TINYINT(1) NOT NULL DEFAULT 0, h TINYINT(1) NOT NULL DEFAULT 0, s TINYINT(1) NOT NULL DEFAULT 0, r TINYINT(1) NOT NULL DEFAULT 0, n VARCHAR(500) NULL, upd_by INT UNSIGNED NULL, upd_at DATETIME NOT NULL) $t",
             "CREATE TABLE IF NOT EXISTS weeks (wk DATE NOT NULL PRIMARY KEY, o CHAR(1) NOT NULL, upd_by INT UNSIGNED NULL, upd_at DATETIME NOT NULL) $t",
             "CREATE TABLE IF NOT EXISTS login_attempts (ip VARCHAR(45) NOT NULL, ts INT UNSIGNED NOT NULL, KEY idx_ip (ip)) $t",
         ];

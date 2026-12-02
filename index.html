@@ -36,6 +36,9 @@ header{position:sticky;top:0;z-index:20;background:var(--bg);padding:calc(10px +
 .layers::-webkit-scrollbar{display:none}
 .lay{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:4px 10px;font-size:12px;display:flex;align-items:center;gap:5px}
 .lay.off{opacity:.4;text-decoration:line-through}
+.rdot{width:9px;height:9px;border-radius:50%;background:#e5484d;display:inline-block}
+.rd{position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:#e5484d;z-index:1}
+.cnt{background:#e5484d;color:#fff;border-radius:999px;padding:0 6px;font-size:11px;min-width:18px;text-align:center}
 .sw{width:10px;height:10px;border-radius:3px;display:inline-block}
 .sync{font-size:11px;color:var(--mut);padding:6px 12px 0;display:flex;justify-content:space-between}
 .sync.off{color:#b57a00;font-weight:600}
@@ -222,7 +225,9 @@ let pending = lsGet(K_PEND) || {days:{}, weeks:{}};
 const MIN_Y = 2026, MIN_M = 9; // el calendario empieza en octubre de 2026
 let span = 2, year = new Date().getFullYear(), tool = 'pN', mode = 'day', rangeStart = null;
 let status = 'ok', flushing = false, firstRender = true;
-const layers = {p:true,m:true,k:true,v:true,l:true,h:true,s:true,n:true};
+const layers = {p:true,m:true,k:true,v:true,l:true,h:true,s:true,r:true,n:true};
+let viewYear = new Date().getFullYear();
+function countR(y) { let n = 0; const pre = y + '-'; for (const k in state.days) if (k.startsWith(pre) && state.days[k].r) n++; return n; }
 const canEdit = () => !!me && (me.role === 'admin' || me.role === 'editor');
 const pendingCount = () => Object.keys(pending.days).length + Object.keys(pending.weeks).length;
 const savePending = () => lsSet(K_PEND, pending);
@@ -267,6 +272,7 @@ const LAYERDEFS = [
   {k:'l',t:ICO.l+' Libre',sw:'repeating-linear-gradient(135deg,#ccc 0 2px,#fff 2px 4px)'},
   {k:'h',t:ICO.h+' Festivos',sw:'var(--fest)'},
   {k:'s',t:ICO.s+' Destacados'},
+  {k:'r',t:'<span class="rdot"></span> Punto rojo',cnt:true},
   {k:'n',t:ICO.n+' Notas'}
 ];
 const TOOLS = [
@@ -281,6 +287,7 @@ const TOOLS = [
   {id:'l',g:'',label:ICO.l+' Libre',kind:'f',key:'l'},
   {id:'h',g:'',label:ICO.h+' Festivo',kind:'f',key:'h'},
   {id:'s',g:'',label:ICO.s+' Destacar',kind:'f',key:'s'},
+  {id:'r',g:'',label:'<span class="rdot"></span> Punto rojo',kind:'f',key:'r'},
   {id:'n',g:'',label:ICO.n+' Nota',kind:'note'},
   {id:'x',g:'',label:ICO.x+' Borrar',kind:'clear'}
 ];
@@ -295,6 +302,7 @@ function dayHTML(d) {
   if (o.v && layers.v) c.push('vac');
   if (o.l && layers.l) c.push('libre');
   if (o.s && layers.s) c.push('star');
+  const rd = (o.r && layers.r) ? '<i class="rd"></i>' : '';
   if (rangeStart === i) c.push('rs');
   let mk = '';
   if (o.k && layers.k) mk += ICO.k;
@@ -302,7 +310,7 @@ function dayHTML(d) {
   if (o.l && layers.l) mk += ICO.l;
   if (o.n && layers.n) mk += ICO.n;
   const bar = (o.p && layers.p) ? `<i class="bar ${o.p}"></i>` : '';
-  return `<div class="${c.join(' ')}" data-iso="${i}"><span class="num${i===todayISO?' today':''}">${d.getDate()}</span><span class="mk">${mk}</span>${bar}</div>`;
+  return `<div class="${c.join(' ')}" data-iso="${i}"><span class="num${i===todayISO?' today':''}">${d.getDate()}</span><span class="mk">${mk}</span>${bar}${rd}</div>`;
 }
 function monthHTML(y, m) {
   const first = new Date(y,m,1), last = new Date(y,m+1,0);
@@ -332,7 +340,8 @@ function warnings() {
 }
 function render() {
   const y = window.scrollY;
-  $('yl').textContent = year;
+  $('yl').textContent = year; if (!viewYear || viewYear < year || viewYear >= year + span) viewYear = year;
+  renderLayers();
   $('py').disabled = year <= MIN_Y;
   let h = ''; for (let yy = year; yy < year + span; yy++) for (let m = 0; m < 12; m++) { if (yy === MIN_Y && m < MIN_M) continue; h += monthHTML(yy, m); }
   $('months').innerHTML = h;
@@ -347,7 +356,7 @@ function render() {
   }
 }
 function renderLayers() {
-  $('layers').innerHTML = LAYERDEFS.map(l => `<button class="lay${layers[l.k]?'':' off'}" data-l="${l.k}">${l.sw?`<span class="sw" style="background:${l.sw}"></span>`:''}${l.t}</button>`).join('');
+  $('layers').innerHTML = LAYERDEFS.map(l => `<button class="lay${layers[l.k]?'':' off'}" data-l="${l.k}">${l.sw?`<span class="sw" style="background:${l.sw}"></span>`:''}${l.t}${l.cnt ? ` <b class="cnt">${countR(viewYear)}</b>` : ''}</button>`).join('');
 }
 function renderTools() {
   $('tools').innerHTML = TOOLS.map(t => (t.g ? `<span class="grp">${t.g}</span>` : '') + `<button class="tool${t.id===tool?' on':''}" data-t="${t.id}">${t.sw?`<span class="sw" style="background:${t.sw}"></span>`:''}${t.label}</button>`).join('');
@@ -500,6 +509,7 @@ function onScrollYear() {
   let cur = year;
   for (const m of ms) { if (m.getBoundingClientRect().top <= 140) cur = +m.dataset.y; else break; }
   if ($('yl').textContent != cur) $('yl').textContent = cur;
+  if (viewYear !== cur) { viewYear = cur; renderLayers(); }
   if (!extending && span < 8 && year + span < 2100 && window.innerHeight + window.scrollY > document.documentElement.scrollHeight - 900) {
     extending = true; span++; render();
     loadYear(true).catch(() => {}).finally(() => { extending = false; });
