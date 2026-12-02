@@ -83,6 +83,7 @@ try {
             $pdo->prepare('DELETE FROM login_attempts WHERE ip = ?')->execute([$ip]);
             session_regenerate_id(true);
             $_SESSION['uid'] = (int)$u['id'];
+            $_SESSION['last'] = time();
             out(['user' => ['id' => (int)$u['id'], 'email' => $u['email'], 'name' => $u['name'], 'role' => $u['role']]]);
         }
 

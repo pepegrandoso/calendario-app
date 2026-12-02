@@ -36,7 +36,7 @@ function start_session(): void {
     if (session_status() === PHP_SESSION_ACTIVE) return;
     $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
-    $life = 60 * 60 * 24 * 30;
+    $life = 60 * 60 * 24 * 7; // la sesión caduca tras 7 días sin usar la app
     ini_set('session.gc_maxlifetime', (string)$life);
     session_name('calsid');
     session_set_cookie_params([
@@ -47,6 +47,18 @@ function start_session(): void {
         'samesite' => 'Lax',
     ]);
     session_start();
+    $now = time();
+    if (!empty($_SESSION['last']) && $now - (int)$_SESSION['last'] > $life) {
+        $_SESSION = [];
+    }
+    if (!empty($_SESSION['uid'])) {
+        $_SESSION['last'] = $now;
+        // Renueva la cookie: la caducidad cuenta desde el último uso
+        setcookie(session_name(), session_id(), [
+            'expires' => $now + $life, 'path' => '/', 'secure' => $https,
+            'httponly' => true, 'samesite' => 'Lax',
+        ]);
+    }
 }
 
 function current_user(): ?array {
