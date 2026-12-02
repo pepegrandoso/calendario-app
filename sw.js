@@ -1,4 +1,4 @@
-const V = 'cal-v7';
+const V = 'cal-v8';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
