@@ -341,7 +341,8 @@ function warnings() {
 }
 function render() {
   const y = window.scrollY;
-  $('yl').textContent = year; if (!viewYear || viewYear < year || viewYear >= year + span) viewYear = year;
+  if (!viewYear || viewYear < year || viewYear >= year + span) viewYear = year;
+  $('yl').textContent = viewYear;
   renderLayers();
   $('py').disabled = year <= MIN_Y;
   let h = ''; for (let yy = year; yy < year + span; yy++) for (let m = 0; m < 12; m++) { if (yy === MIN_Y && m < MIN_M) continue; h += monthHTML(yy, m); }
