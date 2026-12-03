@@ -54,6 +54,15 @@ function start_session(): void {
         || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
     $life = 60 * 60 * 24 * 7; // la sesión caduca tras 7 días sin usar la app
     ini_set('session.gc_maxlifetime', (string)$life);
+    // Carpeta propia para las sesiones: así otras webs del mismo hosting
+    // (con una caducidad más corta) no las borran antes de tiempo.
+    $sdir = dirname(__DIR__) . '/sessions-calendario';
+    if (!is_dir($sdir)) @mkdir($sdir, 0700, true);
+    if (is_dir($sdir) && is_writable($sdir)) {
+        ini_set('session.save_path', $sdir);
+        ini_set('session.gc_probability', '1');
+        ini_set('session.gc_divisor', '100');
+    }
     session_name('calsid');
     session_set_cookie_params([
         'lifetime' => $life,
